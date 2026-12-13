@@ -9,9 +9,12 @@ class Settings(BaseSettings):
     database_url: PostgresDsn
     docs_url: str = "/docs"
     redoc_url: str = "/redoc"
-    api_v1_prefix: str = "/api"
+    api_v1_prefix: str = "/api/v1"
     log_level: str = "INFO"
     pool_size: int = 5
+    cors_origins: list[str] = ["*"]
+    openlibrary_base_url: str = "https://openlibrary.org"
+    openlibrary_timeout: float = 10.0
     environment: Literal["development", "staging", "production"]
 
     model_config = SettingsConfigDict(

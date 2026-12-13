@@ -12,7 +12,7 @@ class BaseRepository(Generic[T]):
     async def create(self, **kwargs) -> T:
         obj = self.model(**kwargs)
         self.session.add(obj)
-        await self.session.flush()
+        await self.session.commit()
         await self.session.refresh(obj)
         return obj
 
@@ -22,7 +22,7 @@ class BaseRepository(Generic[T]):
             return None
         for key, value in kwargs.items():
             setattr(obj, key, value)
-        await self.session.flush()
+        await self.session.commit()
         await self.session.refresh(obj)
         return obj
 
@@ -30,7 +30,7 @@ class BaseRepository(Generic[T]):
         obj = await self.session.get(self.model, id)
         if obj:
             await self.session.delete(obj)
-            await self.session.flush()
+            await self.session.commit()
             return True
         return False
 

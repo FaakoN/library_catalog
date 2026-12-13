@@ -28,3 +28,16 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             raise
         finally:
             await session.close()
+
+
+async def dispose_engine() -> None:
+    await engine.dispose()
+
+
+async def check_db_connection() -> bool:
+    try:
+        async with engine.connect() as conn:
+            await conn.execute("SELECT 1")
+        return True
+    except Exception:
+        return False
