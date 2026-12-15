@@ -1,11 +1,9 @@
 from uuid import UUID
 
-from ...api.v1.schemas.book import CreateBook, ShowBook
 from ...data.repositories.book_repository import BookRepository
 from ...external.openlibrary.client import OpenLibraryClient
 from ..exceptions import BookNotFound, OpenLibraryException
-from ..mappers.book_mapper import BookMapper
-
+from ...data.models.book import Book
 
 class BookService:
     def __init__(
@@ -16,43 +14,44 @@ class BookService:
         self.book_repository = book_repository
         self.openlibrary_client = openlibrary_client
 
-    async def create(self, book_data: CreateBook) -> ShowBook:
-        extra = await self._enrich_book_data(book_data)
+    async def create(self, book_data: Book) -> Book:
+        book_data.extra = await self._enrich_book_data(book_data)
 
         book = await self.book_repository.create(
-            title=book_data.title,
-            author=book_data.author,
-            year=book_data.year,
-            genre=book_data.genre,
-            pages=book_data.pages,
-            isbn=book_data.isbn,
-            description=book_data.description,
-            extra=extra,
+            obj=book_data,
         )
-        return BookMapper.to_show_book(book)
+        return book
 
-    async def find_by_id(self, book_id: UUID) -> ShowBook:
+    async def find_by_id(self, book_id: UUID) -> Book:
         result = await self.book_repository.find_by_id(book_id)
         if not result:
             raise BookNotFound(book_id)
-        return BookMapper.to_show_book(result)
+        return result
 
-    async def find_all(
-        self,
-        limit: int = 100,
-        offset: int = 0,
-    ) -> list[ShowBook]:
-        result = await self.book_repository.find_all(offset=offset, limit=limit)
-        return BookMapper.to_show_books(result)
+    async def update(self, book_id: UUID, book_data: Book) -> Book:
+        book = await self.find_by_id(book_id)
 
-    async def update(self, book_id: UUID, book_data: CreateBook) -> ShowBook:
+        #Тут скорее всего узкое место - добавил поле надо что-то добавлять и тут, но по другому не могу придумать
+        #Как вариант вот такая реализация
+        #state = inspect(changes)
+        #for column in state.mapper.column_attrs:
+        #   attribute = state.attrs[column.key]
+        #   if attribute.history.has_changes():
+        #       setattr(book, column.key, attribute.value)
+        #Но тут я переживаю, что окажутся в Book такие поля как book_id или extra,
+        #Тут получается надо делать проверки?
+        book.title = book_data.title
+        book.author = book_data.author
+        book.year = book_data.year
+        book.genre = book_data.genre
+        book.pages = book_data.pages
+        book.isbn = book_data.isbn
+        book.description = book_data.description
+
         updated = await self.book_repository.update(
-            book_id,
-            **book_data.model_dump(),
+            book
         )
-        if updated is None:
-            raise BookNotFound(book_id)
-        return BookMapper.to_show_book(updated)
+        return updated
 
     async def delete(self, book_id: UUID) -> None:
         result = await self.book_repository.delete(id=book_id)
@@ -68,7 +67,7 @@ class BookService:
         available: bool | None = None,
         limit: int = 20,
         offset: int = 0,
-    ) -> list[ShowBook]:
+    ) -> list[Book]:
         result = await self.book_repository.find_by_filters(
             title=title,
             author=author,
@@ -78,7 +77,7 @@ class BookService:
             limit=limit,
             offset=offset,
         )
-        return BookMapper.to_show_books(result)
+        return result
 
     async def count_by_filter(
         self,
@@ -98,7 +97,7 @@ class BookService:
 
     async def _enrich_book_data(
         self,
-        book_data: CreateBook,
+        book_data: Book,
     ) -> dict | None:
         try:
             extra = await self.openlibrary_client.enrich(

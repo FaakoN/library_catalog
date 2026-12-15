@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query, status
 from ...dependencies import BookServiceDep
 from ..schemas.book import CreateBook, ShowBook
 from ..schemas.common import PaginatedResponse, PaginationParams
+from ....data.models.book import Book
 
 router = APIRouter(prefix="/books", tags=["Books"])
 
@@ -21,7 +22,8 @@ async def create_book(
     book_data: CreateBook,
     service: BookServiceDep,
 ) -> ShowBook:
-    return await service.create(book_data)
+    book = await service.create(Book(**book_data.model_dump()))
+    return ShowBook.model_validate(book)
 
 
 @router.get(
@@ -70,7 +72,8 @@ async def get_book(
     book_id: UUID,
     service: BookServiceDep,
 ) -> ShowBook:
-    return await service.find_by_id(book_id)
+    book = await service.find_by_id(book_id)
+    return ShowBook.model_validate(book)
 
 
 @router.put(
@@ -84,7 +87,8 @@ async def update_book(
     book_data: CreateBook,
     service: BookServiceDep,
 ) -> ShowBook:
-    return await service.update(book_id, book_data)
+    book = await service.update(book_id, Book(**book_data.model_dump()))
+    return ShowBook.model_validate(book)
 
 
 @router.delete(
