@@ -3,10 +3,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .api.exception_handlers import register_book_exception_handlers
 from .api.v1.routers import books, health
 from .core.config import settings
 from .core.database import dispose_engine
-from .core.exceptions import register_exception_handlers
 from .core.logging_config import setup_logging
 
 
@@ -30,6 +30,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+register_book_exception_handlers(app)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -38,7 +40,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-register_exception_handlers(app)
 
 app.include_router(books.router, prefix=settings.api_v1_prefix)
 app.include_router(health.router, prefix=settings.api_v1_prefix)

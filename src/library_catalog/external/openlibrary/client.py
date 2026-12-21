@@ -1,7 +1,7 @@
 import httpx
 
 from ..base.base_client import BaseApiClient
-from ...domain.exceptions import OpenLibraryException, OpenLibraryTimeoutException
+from .exceptions import OpenLibraryException, OpenLibraryTimeoutException
 
 
 class OpenLibraryClient(BaseApiClient):

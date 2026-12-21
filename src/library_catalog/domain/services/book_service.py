@@ -1,15 +1,16 @@
 from uuid import UUID
 
-from ...data.repositories.book_repository import BookRepository
-from ...external.openlibrary.client import OpenLibraryClient
-from ..exceptions import BookNotFound, OpenLibraryException
 from ...data.models.book import Book
+from ..book_enrichment import BookEnrichment
+from ..book_repository import BookRepositoryProtocol
+from ..exceptions import BookEnrichmentError, BookNotFound
+
 
 class BookService:
     def __init__(
         self,
-        book_repository: BookRepository,
-        openlibrary_client: OpenLibraryClient,
+        book_repository: BookRepositoryProtocol,
+        openlibrary_client: BookEnrichment,
     ) -> None:
         self.book_repository = book_repository
         self.openlibrary_client = openlibrary_client
@@ -106,7 +107,7 @@ class BookService:
                 isbn=book_data.isbn,
             )
             return extra if extra else None
-        except OpenLibraryException:
+        except BookEnrichmentError:
             import logging
 
             logger = logging.getLogger(__name__)
