@@ -1,10 +1,13 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 
-from ...dependencies import BookServiceDep
-from ..schemas.book import CreateBook, ShowBook
+from ...book_enrichment_task import enrich_created_book
+from ...dependencies import BookServiceDep, get_openlibrary_client
+from ...rate_limit import limit_book_creation
+from ...security import require_write_key
+from ..schemas.book import CreateBook, ShowBook, UpdateBookAvailability
 from ..schemas.common import PaginatedResponse, PaginationParams
 from ....data.models.book import Book
 
@@ -13,6 +16,11 @@ router = APIRouter(prefix="/books", tags=["Books"])
 
 @router.post(
     "/",
+    dependencies=[Depends(limit_book_creation)],
+    responses={
+        409: {"description": "Книга с таким ISBN уже существует"},
+        429: {"description": "Превышен лимит создания книг"},
+    },
     response_model=ShowBook,
     status_code=status.HTTP_201_CREATED,
     summary="Создать книгу",
@@ -21,9 +29,19 @@ router = APIRouter(prefix="/books", tags=["Books"])
 async def create_book(
     book_data: CreateBook,
     service: BookServiceDep,
+    background_tasks: BackgroundTasks,
 ) -> ShowBook:
     book = await service.create(Book(**book_data.model_dump()))
-    return ShowBook.model_validate(book)
+    response = ShowBook.model_validate(book)
+    background_tasks.add_task(
+        enrich_created_book,
+        response.book_id,
+        response.title,
+        response.author,
+        response.isbn,
+        get_openlibrary_client(),
+    )
+    return response
 
 
 @router.get(
@@ -78,6 +96,8 @@ async def get_book(
 
 @router.put(
     "/{book_id}",
+    dependencies=[Depends(require_write_key)],
+    responses={409: {"description": "Книга с таким ISBN уже существует"}},
     response_model=ShowBook,
     summary="Обновить книгу",
     description="Полное обновление книги (передаются все поля)",
@@ -91,8 +111,24 @@ async def update_book(
     return ShowBook.model_validate(book)
 
 
+@router.patch(
+    "/{book_id}",
+    dependencies=[Depends(require_write_key)],
+    response_model=ShowBook,
+    summary="Изменить доступность книги",
+)
+async def update_book_availability(
+    book_id: UUID,
+    book_data: UpdateBookAvailability,
+    service: BookServiceDep,
+) -> ShowBook:
+    book = await service.update_availability(book_id, book_data.available)
+    return ShowBook.model_validate(book)
+
+
 @router.delete(
     "/{book_id}",
+    dependencies=[Depends(require_write_key)],
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Удалить книгу",
     description="Удалить книгу из каталога",

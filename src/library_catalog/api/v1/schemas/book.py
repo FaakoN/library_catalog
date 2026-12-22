@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from uuid import UUID
 
@@ -13,7 +14,9 @@ class BookBase(BaseModel):
 
 
 class CreateBook(BookBase):
-    isbn: str | None = Field(None, min_length=10, max_length=20)
+    model_config = ConfigDict(extra="forbid")
+
+    isbn: str | None = None
     description: str | None = Field(None, max_length=5000)
 
     @field_validator("isbn")
@@ -22,15 +25,35 @@ class CreateBook(BookBase):
         if v is None:
             return v
 
-        clean = v.replace("-", "").replace(" ", "")
+        clean = v.replace("-", "").replace(" ", "").upper()
 
-        if not clean.replace("X", "").isdigit():
-            raise ValueError("ISBN must contain only digits")
+        if re.fullmatch(r"[0-9]{9}[0-9X]", clean):
+            digits = [int(digit) for digit in clean[:9]]
+            digits.append(10 if clean[-1] == "X" else int(clean[-1]))
+            checksum = sum(
+                digit * weight for digit, weight in zip(digits, range(10, 0, -1))
+            )
+            if checksum % 11 != 0:
+                raise ValueError("Invalid ISBN-10 checksum")
+        elif re.fullmatch(r"[0-9]{13}", clean):
+            checksum = sum(
+                int(digit) * (1 if index % 2 == 0 else 3)
+                for index, digit in enumerate(clean)
+            )
+            if checksum % 10 != 0:
+                raise ValueError("Invalid ISBN-13 checksum")
+        else:
+            raise ValueError(
+                "ISBN must be 10 or 13 digits, with X allowed at the end of ISBN-10"
+            )
 
-        if len(clean) not in (10, 13):
-            raise ValueError("ISBN must be 10 or 13 digits")
+        return clean
 
-        return v
+
+class UpdateBookAvailability(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    available: bool
 
 
 class ShowBook(BookBase):

@@ -1,4 +1,6 @@
-from sqlalchemy import select, func
+from uuid import UUID
+
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .base_repository import BaseRepository
@@ -8,6 +10,31 @@ from ...data.models.book import Book
 class BookRepository(BaseRepository[Book]):
     def __init__(self, session: AsyncSession):
         super().__init__(session, Book)
+
+    async def delete(self, id: UUID) -> bool:
+        stmt = delete(Book).where(Book.book_id == id).returning(Book.book_id)
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none() is not None
+
+    async def set_extra_if_matching(
+        self,
+        book_id: UUID,
+        title: str,
+        author: str,
+        isbn: str | None,
+        extra: dict,
+    ) -> None:
+        stmt = (
+            update(Book)
+            .where(
+                Book.book_id == book_id,
+                Book.title == title,
+                Book.author == author,
+                Book.isbn == isbn,
+            )
+            .values(extra=extra)
+        )
+        await self.session.execute(stmt)
 
     async def find_by_filters(
         self,

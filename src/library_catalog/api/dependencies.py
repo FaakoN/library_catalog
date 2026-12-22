@@ -31,11 +31,11 @@ async def get_book_repository(
 
 async def get_book_service(
     book_repo: Annotated[BookRepository, Depends(get_book_repository)],
-    ol_client: Annotated[OpenLibraryClient, Depends(get_openlibrary_client)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> BookService:
     return BookService(
         book_repository=book_repo,
-        openlibrary_client=ol_client,
+        session=db,
     )
 
 

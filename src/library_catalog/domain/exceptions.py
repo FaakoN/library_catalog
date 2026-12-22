@@ -7,5 +7,9 @@ class BookNotFound(Exception):
         super().__init__(f"Book with id {book_id} not found")
 
 
+class BookISBNConflict(Exception):
+    pass
+
+
 class BookEnrichmentError(Exception):
     pass

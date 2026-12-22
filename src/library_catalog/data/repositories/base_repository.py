@@ -10,12 +10,12 @@ class BaseRepository(Generic[T]):
 
     async def create(self, obj: T) -> T:
         self.session.add(obj)
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(obj)
         return obj
 
     async def update(self, obj: T) -> T:
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(obj)
         return obj
 
@@ -23,7 +23,6 @@ class BaseRepository(Generic[T]):
         obj = await self.session.get(self.model, id)
         if obj:
             await self.session.delete(obj)
-            await self.session.commit()
             return True
         return False
 

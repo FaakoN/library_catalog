@@ -1,26 +1,18 @@
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class OpenLibrarySearchDoc(BaseModel):
     title: str | None = None
-    author_name: list[str] | None = Field(None, alias="author_name")
-    cover_i: int | None = Field(None, alias="cover_i")
+    author_name: list[str] | None = None
+    cover_i: int | None = None
     subject: list[str] | None = None
     publisher: list[str] | None = None
     language: list[str] | None = None
-    ratings_average: float | None = Field(None, alias="ratings_average")
-
-    model_config = {
-        "populate_by_name": True,
-        "extra": "ignore",
-    }
+    ratings_average: float | None = None
 
 
 class OpenLibrarySearchResponse(BaseModel):
-    num_found: int = Field(..., alias="numFound")
+    num_found: int | None = Field(
+        default=None, validation_alias=AliasChoices("numFound", "num_found")
+    )
     docs: list[OpenLibrarySearchDoc]
-
-    model_config = {
-        "populate_by_name": True,
-        "extra": "ignore",
-    }

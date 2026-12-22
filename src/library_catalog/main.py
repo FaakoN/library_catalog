@@ -1,3 +1,4 @@
+from collections import deque
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -29,6 +30,7 @@ app = FastAPI(
     redoc_url=settings.redoc_url,
     lifespan=lifespan,
 )
+app.state.book_create_timestamps = deque()
 
 register_book_exception_handlers(app)
 
