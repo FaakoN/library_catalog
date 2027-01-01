@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!pyproject.toml
+!poetry.lock
+!alembic.ini
+!alembic/
+!alembic/**
+!src/
+!src/**
+**/__pycache__/
+**/*.py[cod]
